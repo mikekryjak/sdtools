@@ -307,9 +307,17 @@ def main():
 
     extra_args = [expand(a) for a in opts["extra_args"]]
 
-    cmd = [
+    # hermes3v builds link MPICH from their own Spack env, not the screen's Open MPI.
+    hermes3v_root = "/home/mike/work/hermes3v"
+    is_hermes3v = os.path.realpath(exe).startswith(hermes3v_root + os.sep)
+    mpirun = os.path.join(hermes3v_root, "views/gcc/bin/mpirun") if is_hermes3v else "mpirun"
+    if is_hermes3v and np > ncores:
+        die("hermes3v runs use MPICH, which spins when oversubscribed: set -np <= cores")
+
+    cmd = ["env", "OMP_NUM_THREADS=1"] if is_hermes3v else []
+    cmd += [
         "taskset", "-c", cores,
-        "mpirun", "--bind-to", "none", "-np", str(np),
+        mpirun, "--bind-to", "none", "-np", str(np),
     ]
     if np > ncores:
         # taskset hides the oversubscription from Open MPI, so ask it to yield
