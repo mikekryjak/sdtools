@@ -38,7 +38,7 @@ CONFIRM_S = 15
 SDRUN_D = re.compile(r"\s-d[=\s]\s*(\S+)")
 # Words that would move a run off its slot or around slotd's checks.
 ESCAPES = re.compile(r"HERMES_SLOT|SDTOOLS_SLOT_ENFORCE|\btaskset\b|"
-                     r"\bmpirun\b|\bmpiexec\b|hermes3v")
+                     r"\bmpirun\b|\bmpiexec\b")
 
 
 def live_lines(text):

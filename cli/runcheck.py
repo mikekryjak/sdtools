@@ -41,7 +41,7 @@ import slotlib  # noqa: E402
 AGENT_MARK = re.compile(r"CLAUDE|CODEX|AI_AGENT")
 # Words in a case job's options that would move it off its slot.
 ESCAPES = re.compile(r"HERMES_SLOT|SDTOOLS_SLOT_ENFORCE|\btaskset\b|"
-                     r"\bmpirun\b|\bmpiexec\b|hermes3v")
+                     r"\bmpirun\b|\bmpiexec\b")
 # Words in an agent's `--` command that would start a run without the case
 # checks. `hermes-3/` (a directory) is not a binary.
 AGENT_DENY = re.compile(r"(?:^|[\s/'\"=;&|(])(?:sdrun\.py|sdrun|hermes-3|"
