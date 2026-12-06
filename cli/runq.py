@@ -243,7 +243,8 @@ def agent_mandate(cfg, who, slots):
         return None, [Refusal("mandate-unknown", ", ".join(slots) or "any",
                               "a live mandate holds this slot, and this "
                               "agent shell names no session "
-                              "(CLAUDE_CODE_SESSION_ID), so runq cannot tell "
+                              "(CLAUDE_CODE_SESSION_ID or "
+                              "ANTIGRAVITY_CONVERSATION_ID), so runq cannot tell "
                               "whether that mandate is this agent's")]
     return None, []
 
@@ -579,7 +580,7 @@ def cmd_wait(cfg, args, who, cwd):
     session = (who or {}).get("session")
     if mine and not session:
         raise Usage("runq wait --mine needs an agent session id "
-                    "(CLAUDE_CODE_SESSION_ID)")
+                    "(CLAUDE_CODE_SESSION_ID or ANTIGRAVITY_CONVERSATION_ID)")
     slots = slots or sorted(cfg["cores"])
 
     def watched(j):

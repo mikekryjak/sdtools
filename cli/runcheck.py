@@ -36,9 +36,10 @@ import sdrun  # noqa: E402
 import slotlib  # noqa: E402
 
 # Environment variables that mark an agent's shell. Claude Code sets
-# CLAUDECODE and CLAUDE_CODE_*; Codex sets no fixed marker, so a caller
-# without a terminal is an agent too.
-AGENT_MARK = re.compile(r"CLAUDE|CODEX|AI_AGENT")
+# CLAUDECODE and CLAUDE_CODE_*; agy sets ANTIGRAVITY_*; Codex sets no fixed
+# marker, so a caller without a terminal is an agent too.
+AGENT_MARK = re.compile(r"CLAUDE|CODEX|AI_AGENT|ANTIGRAVITY")
+_AGY_SENDER = re.compile(r"sender=([0-9a-f-]{36})")
 # Words in a case job's options that would move it off its slot.
 ESCAPES = re.compile(r"HERMES_SLOT|SDTOOLS_SLOT_ENFORCE|\btaskset\b|"
                      r"\bmpirun\b|\bmpiexec\b")
@@ -69,6 +70,33 @@ class Refusal:
         return head + (f"\n  fix: {self.fix}" if self.fix else "")
 
 
+def _agy_session(env):
+    """Map agy's conversation id to its mandate session id (`agy-<root>`),
+    walking up parent transcripts for subagents as agy-adapter.sh does."""
+    conv = env.get("ANTIGRAVITY_CONVERSATION_ID")
+    if not conv:
+        return None
+    app_dir = env.get("ANTIGRAVITY_APP_DATA_DIR") or os.path.expanduser(
+        "~/.gemini/antigravity-cli")
+    brain = os.path.join(app_dir, "brain")
+    root = conv
+    for _ in range(5):
+        path = os.path.join(brain, root, ".system_generated", "logs",
+                            "transcript.jsonl")
+        try:
+            with open(path, encoding="utf-8") as f:
+                first = json.loads(f.readline())
+        except (OSError, ValueError):
+            break
+        if first.get("step_index") != 0 or first.get("type") != "SYSTEM_MESSAGE":
+            break
+        m = _AGY_SENDER.search(first.get("content") or "")
+        if not m or m.group(1) == root:
+            break
+        root = m.group(1)
+    return f"agy-{root}"
+
+
 def caller(env=None, tty=None):
     """Who is calling: {"kind": "user"} only from a terminal with no agent
     marker in the environment; {"kind": "job", ...} from inside a job slotd
@@ -87,8 +115,8 @@ def caller(env=None, tty=None):
                                   timeout=2).stdout.strip() or None
         except (OSError, subprocess.SubprocessError):
             pass
-    return {"kind": "agent", "session": env.get("CLAUDE_CODE_SESSION_ID"),
-            "tmux": tmux}
+    session = env.get("CLAUDE_CODE_SESSION_ID") or _agy_session(env)
+    return {"kind": "agent", "session": session, "tmux": tmux}
 
 
 _last_stamp = [""]

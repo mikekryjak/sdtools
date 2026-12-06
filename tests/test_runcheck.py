@@ -190,14 +190,30 @@ def test_duplicate_in_queue_or_runplan(env):
     assert rules(env, job(env, "c1", f"-p={env['exe']}")) == ["duplicate"]
 
 
-def test_caller(monkeypatch):
+def test_caller(tmp_path, monkeypatch):
     assert runcheck.caller({}, tty=True) == {"kind": "user"}
     for mark in ("CLAUDECODE", "CLAUDE_CODE_SESSION_ID", "AI_AGENT",
-                 "CODEX_HOME"):
+                 "CODEX_HOME", "ANTIGRAVITY_AGENT",
+                 "ANTIGRAVITY_CONVERSATION_ID"):
         assert runcheck.caller({mark: "1"}, tty=True)["kind"] == "agent"
     assert runcheck.caller({}, tty=False)["kind"] == "agent"
     assert runcheck.caller({"CLAUDE_CODE_SESSION_ID": "s9"}, tty=False)[
         "session"] == "s9"
+    assert runcheck.caller({"ANTIGRAVITY_CONVERSATION_ID": "abc-123"},
+                           tty=True)["session"] == "agy-abc-123"
+    # Subagent transcript resolves to its root parent conversation id.
+    parent = "11111111-2222-3333-4444-555555555555"
+    child = "aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee"
+    tlog = tmp_path / "brain" / child / ".system_generated" / "logs" / "transcript.jsonl"
+    tlog.parent.mkdir(parents=True)
+    tlog.write_text(json.dumps({
+        "step_index": 0, "type": "SYSTEM_MESSAGE",
+        "content": f"[Message] sender={parent} hi",
+    }) + "\n")
+    assert runcheck.caller({
+        "ANTIGRAVITY_CONVERSATION_ID": child,
+        "ANTIGRAVITY_APP_DATA_DIR": str(tmp_path),
+    }, tty=True)["session"] == f"agy-{parent}"
     assert runcheck.caller({"RUNQ_JOB": "j1"}, tty=True) == \
         {"kind": "job", "job": "j1"}
 
